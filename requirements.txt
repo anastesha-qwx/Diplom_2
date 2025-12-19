@@ -1,0 +1,7 @@
+pytest
+requests
+allure-pytest
+pytest-cov
+pytest==7.4.4
+requests==2.32.3
+allure-pytest==2.13.5
