@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# venv
+.venv/
+venv/
+env/
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Allure
+allure_results/
+allure-report/
+.allure/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
