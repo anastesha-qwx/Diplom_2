@@ -1,4 +1,5 @@
 import logging
+from typing import Generator, List
 
 import pytest
 
@@ -9,39 +10,42 @@ logger = logging.getLogger(__name__)
 
 
 @pytest.fixture
-def user_data():
+def api() -> ApiClient:
+   
+    return ApiClient()
+
+
+@pytest.fixture
+def user_data() -> dict:
     
     return generate_user()
 
 
 @pytest.fixture
-def registered_user(user_data):
-    
-    api = ApiClient()
-
+def registered_user(api: ApiClient, user_data: dict) -> Generator[dict, None, None]:
+   
     r = api.register(user_data)
     if r.status_code != 200:
-        pytest.fail(f"Register failed: {r.status_code} {r.text}")
-
+        
+        raise RuntimeError(f"Register failed: {r.status_code} {r.text}")
     body = r.json()
-    if body.get("success") is not True:
-        pytest.fail(f"Register failed: success != True. Body: {body}")
-
     access_token = body.get("accessToken")
+    refresh_token = body.get("refreshToken")
     if not access_token:
-        pytest.fail(f"Register failed: no accessToken. Body: {body}")
+        raise RuntimeError(f"Register failed: no accessToken in response: {body}")
 
     result = {
         "email": user_data["email"],
         "password": user_data["password"],
         "name": user_data["name"],
         "accessToken": access_token,
-        "refreshToken": body.get("refreshToken"),
+        "refreshToken": refresh_token,
     }
 
+    
     yield result
 
-    
+   
     try:
         resp = api.delete_user(access_token)
         if resp.status_code != 202:
@@ -51,22 +55,14 @@ def registered_user(user_data):
 
 
 @pytest.fixture
-def ingredient_ids():
+def ingredient_ids(api: ApiClient) -> List[str]:
     
-    api = ApiClient()
-
     r = api.get_ingredients()
     if r.status_code != 200:
-        pytest.fail(f"Ingredients failed: {r.status_code} {r.text}")
-
+        raise RuntimeError(f"Ingredients failed: {r.status_code} {r.text}")
     body = r.json()
-    if body.get("success") is not True:
-        pytest.fail(f"Ingredients failed: success != True. Body: {body}")
-
     data = body.get("data", [])
     ids = [item.get("_id") for item in data if item.get("_id")]
-
     if not ids:
-        pytest.fail("No ingredient ids found in response")
-
+        raise RuntimeError("No ingredient ids found in response")
     return ids

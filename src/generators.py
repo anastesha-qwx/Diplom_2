@@ -13,6 +13,6 @@ def random_email() -> str:
 def generate_user() -> dict:
     return {
         "email": random_email(),
-        "password": f"{random_string(10)}1!",
+        "password": f"{random_string(10)}!1",
         "name": f"User{random_string(6)}",
     }
