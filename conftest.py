@@ -1,28 +1,35 @@
+import logging
+
 import pytest
 
 from src.api_client import ApiClient
 from src.generators import generate_user
 
-
-@pytest.fixture
-def api():
-    return ApiClient()
+logger = logging.getLogger(__name__)
 
 
 @pytest.fixture
 def user_data():
+    
     return generate_user()
 
 
 @pytest.fixture
-def registered_user(api, user_data):
+def registered_user(user_data):
+    
+    api = ApiClient()
+
     r = api.register(user_data)
-    assert r.status_code == 200, f"Register failed: {r.status_code} {r.text}"
+    if r.status_code != 200:
+        pytest.fail(f"Register failed: {r.status_code} {r.text}")
+
     body = r.json()
-    assert body.get("success") is True
+    if body.get("success") is not True:
+        pytest.fail(f"Register failed: success != True. Body: {body}")
 
     access_token = body.get("accessToken")
-    assert access_token, "No accessToken in response"
+    if not access_token:
+        pytest.fail(f"Register failed: no accessToken. Body: {body}")
 
     result = {
         "email": user_data["email"],
@@ -34,17 +41,32 @@ def registered_user(api, user_data):
 
     yield result
 
-    api.delete_user(access_token)
+    
+    try:
+        resp = api.delete_user(access_token)
+        if resp.status_code != 202:
+            logger.warning("Delete user failed: %s %s", resp.status_code, resp.text)
+    except Exception:
+        logger.exception("Delete user raised exception")
 
 
 @pytest.fixture
-def ingredient_ids(api):
+def ingredient_ids():
+    
+    api = ApiClient()
+
     r = api.get_ingredients()
-    assert r.status_code == 200, f"Ingredients failed: {r.status_code} {r.text}"
+    if r.status_code != 200:
+        pytest.fail(f"Ingredients failed: {r.status_code} {r.text}")
+
     body = r.json()
-    assert body.get("success") is True
+    if body.get("success") is not True:
+        pytest.fail(f"Ingredients failed: success != True. Body: {body}")
 
     data = body.get("data", [])
     ids = [item.get("_id") for item in data if item.get("_id")]
-    assert ids, "No ingredient ids found"
+
+    if not ids:
+        pytest.fail("No ingredient ids found in response")
+
     return ids
